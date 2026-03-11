@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= content_for?(:title) ? yield(:title) + " — " : "" %><%= PlutusWeb.configuration.app_name %></title>
+  <%= stylesheet_link_tag "plutus_web/application", media: "all" %>
+  <%= csrf_meta_tags %>
+</head>
+<body class="pw-body">
+
+  <!-- Sidebar -->
+  <nav class="pw-sidebar">
+    <div class="pw-sidebar__brand">
+      <span class="pw-sidebar__brand-icon">₹</span>
+      <span class="pw-sidebar__brand-name"><%= PlutusWeb.configuration.app_name %></span>
+    </div>
+
+    <div class="pw-sidebar__section-label">Reports</div>
+    <ul class="pw-sidebar__nav">
+      <li class="<%= 'active' if controller_name == 'reports' && action_name == 'balance_sheet' %>">
+        <%= link_to plutus_web.reports_balance_sheet_path do %>
+          <span class="pw-nav-icon">⊟</span> Balance Sheet
+        <% end %>
+      </li>
+      <li class="<%= 'active' if controller_name == 'reports' && action_name == 'income_statement' %>">
+        <%= link_to plutus_web.reports_income_statement_path do %>
+          <span class="pw-nav-icon">₹</span> P&amp;L Statement
+        <% end %>
+      </li>
+      <li class="<%= 'active' if controller_name == 'reports' && action_name == 'trial_balance' %>">
+        <%= link_to plutus_web.reports_trial_balance_path do %>
+          <span class="pw-nav-icon">⊜</span> Trial Balance
+        <% end %>
+      </li>
+    </ul>
+
+    <% if PlutusWeb.configuration.plutus_tally_enabled %>
+      <div class="pw-sidebar__section-label">GST &amp; Compliance</div>
+      <ul class="pw-sidebar__nav">
+        <li class="<%= 'active' if action_name == 'gstr1' %>">
+          <%= link_to plutus_web.reports_gstr1_path do %>
+            <span class="pw-nav-icon">🧾</span> GSTR-1
+          <% end %>
+        </li>
+        <li class="<%= 'active' if action_name == 'tds_payable' %>">
+          <%= link_to plutus_web.reports_tds_payable_path do %>
+            <span class="pw-nav-icon">🏦</span> TDS Payable
+          <% end %>
+        </li>
+        <li class="<%= 'active' if action_name == 'bank_reconciliation' %>">
+          <%= link_to plutus_web.reports_bank_reconciliation_path do %>
+            <span class="pw-nav-icon">⚖</span> Bank Recon
+          <% end %>
+        </li>
+      </ul>
+
+      <div class="pw-sidebar__section-label">Outstandings</div>
+      <ul class="pw-sidebar__nav">
+        <li class="<%= 'active' if action_name == 'ageing_debtors' %>">
+          <%= link_to plutus_web.reports_ageing_debtors_path do %>
+            <span class="pw-nav-icon">→</span> Debtors Ageing
+          <% end %>
+        </li>
+        <li class="<%= 'active' if action_name == 'ageing_creditors' %>">
+          <%= link_to plutus_web.reports_ageing_creditors_path do %>
+            <span class="pw-nav-icon">←</span> Creditors Ageing
+          <% end %>
+        </li>
+        <li class="<%= 'active' if action_name == 'cost_centre' %>">
+          <%= link_to plutus_web.reports_cost_centre_path do %>
+            <span class="pw-nav-icon">⊕</span> Cost Centre P&amp;L
+          <% end %>
+        </li>
+      </ul>
+    <% end %>
+
+    <div class="pw-sidebar__section-label">Books</div>
+    <ul class="pw-sidebar__nav">
+      <li class="<%= 'active' if controller_name == 'accounts' %>">
+        <%= link_to plutus_web.accounts_path do %>
+          <span class="pw-nav-icon">📒</span> Chart of Accounts
+        <% end %>
+      </li>
+      <li class="<%= 'active' if controller_name == 'entries' %>">
+        <%= link_to plutus_web.entries_path do %>
+          <span class="pw-nav-icon">📋</span> Journal Entries
+        <% end %>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Main content -->
+  <div class="pw-main">
+    <!-- Topbar -->
+    <header class="pw-topbar">
+      <div class="pw-topbar__title"><%= yield(:title).presence || PlutusWeb.configuration.app_name %></div>
+
+      <!-- Date range filter — applies to all reports -->
+      <%= form_with url: request.path, method: :get, local: true, class: "pw-date-form" do |f| %>
+        <label class="pw-date-label">From</label>
+        <%= f.date_field :from_date, value: @from_date, class: "pw-date-input" %>
+        <label class="pw-date-label">To</label>
+        <%= f.date_field :to_date,   value: @to_date,   class: "pw-date-input" %>
+        <% if params.except(:from_date, :to_date, :action, :controller).present? %>
+          <% params.except(:from_date, :to_date, :action, :controller).each do |k, v| %>
+            <%= f.hidden_field k, value: v %>
+          <% end %>
+        <% end %>
+        <%= f.submit "Apply", class: "pw-btn pw-btn--sm" %>
+      <% end %>
+    </header>
+
+    <!-- Flash -->
+    <% flash.each do |type, msg| %>
+      <div class="pw-flash pw-flash--<%= type %>"><%= msg %></div>
+    <% end %>
+
+    <!-- Page content -->
+    <main class="pw-content">
+      <%= yield %>
+    </main>
+
+    <footer class="pw-footer">
+      Powered by <strong>plutus-web</strong> &nbsp;|&nbsp; <%= PlutusWeb::VERSION %>
+    </footer>
+  </div>
+
+  <%= javascript_include_tag "plutus_web/application" %>
+</body>
+</html>

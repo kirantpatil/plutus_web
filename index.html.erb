@@ -1,0 +1,76 @@
+<% content_for :title, "Journal Entries" %>
+
+<div class="pw-page">
+  <div class="pw-page__header">
+    <h1>Journal Entries</h1>
+    <span class="pw-text-muted"><%= @total_entries %> entries</span>
+  </div>
+
+  <!-- Search / filter bar -->
+  <%= form_with url: plutus_web.entries_path, method: :get, local: true, class: "pw-filter-form" do |f| %>
+    <%= f.hidden_field :from_date, value: @from_date %>
+    <%= f.hidden_field :to_date,   value: @to_date %>
+    <%= f.text_field :q, value: params[:q], placeholder: "Search description…", class: "pw-search-input" %>
+    <% if PlutusWeb.configuration.plutus_tally_enabled %>
+      <%= f.select :voucher_type,
+            options_for_select(
+              [["All Types", ""]] + PlutusWeb::EntriesController::VOUCHER_TYPES.map { |t| [t, t] },
+              params[:voucher_type]
+            ),
+            {}, class: "pw-select" %>
+    <% end %>
+    <%= f.submit "Search", class: "pw-btn" %>
+  <% end %>
+
+  <table class="pw-table pw-table--striped pw-table--journal">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Description</th>
+        <% if PlutusWeb.configuration.plutus_tally_enabled %>
+          <th>Voucher</th>
+          <th>Ref.</th>
+        <% end %>
+        <th>Debits</th>
+        <th>Credits</th>
+        <th class="pw-col-amount">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @entries.each do |entry| %>
+        <tr>
+          <td class="pw-col-date"><%= entry.date&.strftime("%d/%m/%Y") %></td>
+          <td><%= link_to entry.description, plutus_web.entry_path(entry) %></td>
+          <% if PlutusWeb.configuration.plutus_tally_enabled %>
+            <td><%= voucher_type_badge(entry) %></td>
+            <td><code><%= entry.try(:reference_number) || "—" %></code></td>
+          <% end %>
+          <td class="pw-col-accounts">
+            <% entry.debit_accounts.each do |acct| %>
+              <div><%= link_to acct.name, plutus_web.account_path(acct) %></div>
+            <% end %>
+          </td>
+          <td class="pw-col-accounts">
+            <% entry.credit_accounts.each do |acct| %>
+              <div><%= link_to acct.name, plutus_web.account_path(acct) %></div>
+            <% end %>
+          </td>
+          <td class="pw-col-amount pw-amount">
+            <%= currency(entry.debit_amounts.sum(:amount)) %>
+          </td>
+        </tr>
+      <% end %>
+      <% if @entries.empty? %>
+        <tr>
+          <td colspan="<%= PlutusWeb.configuration.plutus_tally_enabled ? 7 : 5 %>" class="pw-empty">
+            No journal entries found.
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+
+  <div class="pw-pagination">
+    <%= paginate @entries if @entries.respond_to?(:current_page) %>
+  </div>
+</div>

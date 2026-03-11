@@ -1,0 +1,96 @@
+<% content_for :title, "Balance Sheet" %>
+
+<div class="pw-report">
+  <div class="pw-report__header">
+    <h1 class="pw-report__title">Balance Sheet</h1>
+    <p class="pw-report__subtitle">As of <%= @to_date.strftime("%d %b %Y") %></p>
+  </div>
+
+  <div class="pw-report__body pw-bs-grid">
+
+    <!-- LEFT: Assets -->
+    <section class="pw-report__section">
+      <h2 class="pw-section-header pw-section-header--asset">Assets</h2>
+
+      <% %w[Asset].each do |type| %>
+        <% group_accounts = @assets %>
+        <% if PlutusWeb.configuration.plutus_tally_enabled %>
+          <% grouped = group_accounts.group_by { |a| a.account_group&.name || "Ungrouped" } %>
+          <% grouped.sort.each do |group_name, accounts| %>
+            <div class="pw-group">
+              <div class="pw-group__name"><%= group_name %></div>
+              <% accounts.each do |account| %>
+                <%= render "plutus_web/reports/account_row", account: account %>
+              <% end %>
+            </div>
+          <% end %>
+        <% else %>
+          <% group_accounts.each do |account| %>
+            <%= render "plutus_web/reports/account_row", account: account %>
+          <% end %>
+        <% end %>
+      <% end %>
+
+      <div class="pw-report__total pw-report__total--asset">
+        <span>Total Assets</span>
+        <span><%= currency(@total_assets) %></span>
+      </div>
+    </section>
+
+    <!-- RIGHT: Liabilities + Equity -->
+    <section class="pw-report__section">
+      <h2 class="pw-section-header pw-section-header--liability">Liabilities</h2>
+
+      <% if PlutusWeb.configuration.plutus_tally_enabled %>
+        <% @liabilities.group_by { |a| a.account_group&.name || "Ungrouped" }.sort.each do |group_name, accounts| %>
+          <div class="pw-group">
+            <div class="pw-group__name"><%= group_name %></div>
+            <% accounts.each do |account| %>
+              <%= render "plutus_web/reports/account_row", account: account %>
+            <% end %>
+          </div>
+        <% end %>
+      <% else %>
+        <% @liabilities.each do |account| %>
+          <%= render "plutus_web/reports/account_row", account: account %>
+        <% end %>
+      <% end %>
+
+      <div class="pw-report__subtotal">
+        <span>Total Liabilities</span>
+        <span><%= currency(@total_liabilities) %></span>
+      </div>
+
+      <h2 class="pw-section-header pw-section-header--equity">Equity</h2>
+
+      <% @equity.each do |account| %>
+        <%= render "plutus_web/reports/account_row", account: account %>
+      <% end %>
+
+      <div class="pw-report__row pw-report__row--retained">
+        <span>Retained Earnings (Current Period)</span>
+        <span class="<%= @retained_earnings >= 0 ? 'text-profit' : 'text-loss' %>">
+          <%= currency(@retained_earnings) %>
+        </span>
+      </div>
+
+      <div class="pw-report__subtotal">
+        <span>Total Equity</span>
+        <span><%= currency(@total_equity + @retained_earnings) %></span>
+      </div>
+
+      <div class="pw-report__total pw-report__total--liability">
+        <span>Total Liabilities + Equity</span>
+        <span><%= currency(@total_equity_and_liabilities) %></span>
+      </div>
+
+      <% difference = @total_assets - @total_equity_and_liabilities %>
+      <% unless difference.abs < 0.01 %>
+        <div class="pw-alert pw-alert--warning">
+          ⚠ Balance Sheet is off by <%= currency(difference.abs) %>. Check for missing entries.
+        </div>
+      <% end %>
+    </section>
+
+  </div><!-- /.pw-bs-grid -->
+</div>
